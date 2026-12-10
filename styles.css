@@ -600,3 +600,28 @@ body {
   border: 1px solid var(--border-strong);
   display: block;
 }
+
+#guestNameInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: transparent;
+}
+
+#guestForm .btn {
+  width: 100%;
+}
+
+#guestNameInput,
+#guestForm .btn {
+  margin-top: 1rem;
+}
+
+#registrationStatus:not(:empty) {
+  margin-top: 0.75rem;
+}

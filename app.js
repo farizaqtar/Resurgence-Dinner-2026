@@ -53,7 +53,7 @@
   const STORAGE_KEYS = {
     guestId: "batchDinnerCamera_guestId",
     uploadCount: "batchDinnerCamera_uploadCount",
-    guestName: "batchDinnerCamera_guestName",
+    registration: "batchDinnerCamera_registration",
     thumbs: "batchDinnerCamera_thumbs",
     selectedFilter: "batchDinnerCamera_filter",
   };
@@ -68,6 +68,12 @@
     setupBanner: document.getElementById("setupBanner"),
     toast: document.getElementById("toast"),
 
+    nameScreen: document.getElementById("nameScreen"),
+    guestForm: document.getElementById("guestForm"),
+    registerBtn: document.getElementById("registerBtn"),
+    registrationStatus: document.getElementById("registrationStatus"),
+    uploadStatus: document.getElementById("uploadStatus"),
+    previewActions: document.getElementById("previewActions"),
     cameraScreen: document.getElementById("cameraScreen"),
     previewScreen: document.getElementById("previewScreen"),
     limitScreen: document.getElementById("limitScreen"),
@@ -86,7 +92,6 @@
     nativeCameraInputFallback: document.getElementById("nativeCameraInputFallback"),
 
     previewImage: document.getElementById("previewImage"),
-    previewFilterStrip: document.getElementById("previewFilterStrip"),
     guestNameInput: document.getElementById("guestNameInput"),
     retakeBtn: document.getElementById("retakeBtn"),
     uploadBtn: document.getElementById("uploadBtn"),
@@ -98,10 +103,11 @@
 
   let activeStream = null;
   let facingMode = "environment";
-  let rawCapturedDataUrl = "";
   let pendingDataUrl = "";
   let selectedFilter = "original";
-  let filterRenderSeq = 0;
+  let guestId = getOrCreateGuestId();
+  let guestName = "";
+  let pendingPhotoId = "";
   let isUploading = false;
   let toastTimer = null;
 
@@ -120,10 +126,7 @@
     renderFilterStrips();
     applyLiveFilterUI();
 
-    els.guestNameInput.value = getStoredString(STORAGE_KEYS.guestName);
-    els.guestNameInput.addEventListener("input", () => {
-      setStoredString(STORAGE_KEYS.guestName, els.guestNameInput.value.trim());
-    });
+    els.guestForm.addEventListener("submit", registerGuest);
 
     els.shutterBtn.addEventListener("click", captureFromVideo);
     els.flipCameraBtn.addEventListener("click", toggleCameraFacing);
@@ -136,6 +139,39 @@
 
     updateCounterUI();
 
+    const savedRegistration = getStoredString(STORAGE_KEYS.registration);
+    if (savedRegistration.startsWith(guestId + ":")) {
+      guestName = savedRegistration.slice(guestId.length + 1);
+      openCamera();
+    }
+  }
+
+  async function registerGuest(event) {
+    event.preventDefault();
+    const name = els.guestNameInput.value.trim();
+    if (!name || els.registerBtn.disabled) return;
+
+    els.registerBtn.disabled = true;
+    els.registrationStatus.textContent = "Creating your photo folder…";
+    try {
+      if (!cfg.APPS_SCRIPT_URL) throw new Error("Google Drive is unavailable.");
+      const result = await postPhotoWithRetry({ action: "register", guestId, guestName: name });
+      if (!result || !result.ok || !result.guestName) {
+        throw new Error(result?.message || "Could not create your photo folder.");
+      }
+
+      guestName = result.guestName;
+      setStoredString(STORAGE_KEYS.registration, guestId + ":" + guestName);
+      if (typeof result.count === "number") setUploadCount(result.count);
+      openCamera();
+    } catch (err) {
+      els.registrationStatus.textContent = err.message + " Please try again.";
+    } finally {
+      els.registerBtn.disabled = false;
+    }
+  }
+
+  function openCamera() {
     if (hasPhotoLimit() && getUploadCount() >= cfg.MAX_PHOTOS) {
       showLimitScreen();
     } else {
@@ -145,7 +181,7 @@
   }
 
   function renderFilterStrips() {
-    [els.cameraFilterStrip, els.previewFilterStrip].forEach((container) => {
+    [els.cameraFilterStrip].forEach((container) => {
       if (!container) return;
       container.innerHTML = "";
       FILTERS.forEach((filter) => {
@@ -171,13 +207,10 @@
     updateFilterChipStates();
     applyLiveFilterUI();
 
-    if (els.previewScreen.classList.contains("active") && rawCapturedDataUrl) {
-      renderFilteredPreviewFromRaw();
-    }
   }
 
   function updateFilterChipStates() {
-    [els.cameraFilterStrip, els.previewFilterStrip].forEach((container) => {
+    [els.cameraFilterStrip].forEach((container) => {
       if (!container) return;
       container.querySelectorAll(".filter-chip").forEach((btn) => {
         const isActive = btn.dataset.filterId === selectedFilter;
@@ -250,6 +283,7 @@
   }
 
   function showScreen(name) {
+    els.nameScreen.classList.toggle("active", name === "name");
     els.cameraScreen.classList.toggle("active", name === "camera");
     els.previewScreen.classList.toggle("active", name === "preview");
     els.limitScreen.classList.toggle("active", name === "limit");
@@ -343,16 +377,8 @@
     const ctx = canvas.getContext("2d");
     ctx.drawImage(video, 0, 0, width, height);
 
-    rawCapturedDataUrl = canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY);
-
-    if (selectedFilter === "original") {
-      pendingDataUrl = rawCapturedDataUrl;
-    } else {
-      applyFilterToCanvas(ctx, width, height, selectedFilter);
-      pendingDataUrl = canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY);
-    }
-
-    openPreview(pendingDataUrl);
+    applyFilterToCanvas(ctx, width, height, selectedFilter);
+    uploadCapture(canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY));
   }
 
   function onNativeFileSelected(event) {
@@ -377,16 +403,8 @@
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, width, height);
 
-        rawCapturedDataUrl = canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY);
-
-        if (selectedFilter === "original") {
-          pendingDataUrl = rawCapturedDataUrl;
-        } else {
-          applyFilterToCanvas(ctx, width, height, selectedFilter);
-          pendingDataUrl = canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY);
-        }
-
-        openPreview(pendingDataUrl);
+        applyFilterToCanvas(ctx, width, height, selectedFilter);
+        uploadCapture(canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY));
       } catch (_err) {
         showToast("Could not process that photo. Please try again.", "error");
       } finally {
@@ -400,32 +418,6 @@
     };
 
     img.src = objectUrl;
-  }
-
-  function renderFilteredPreviewFromRaw() {
-    if (!rawCapturedDataUrl) return;
-
-    if (selectedFilter === "original") {
-      filterRenderSeq += 1;
-      pendingDataUrl = rawCapturedDataUrl;
-      els.previewImage.src = pendingDataUrl;
-      return;
-    }
-
-    const seq = ++filterRenderSeq;
-    const img = new Image();
-    img.onload = () => {
-      if (seq !== filterRenderSeq) return;
-      const canvas = els.captureCanvas;
-      canvas.width = img.naturalWidth || img.width;
-      canvas.height = img.naturalHeight || img.height;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      applyFilterToCanvas(ctx, canvas.width, canvas.height, selectedFilter);
-      pendingDataUrl = canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY);
-      els.previewImage.src = pendingDataUrl;
-    };
-    img.src = rawCapturedDataUrl;
   }
 
   function applyFilterToCanvas(ctx, width, height, filterId) {
@@ -491,17 +483,21 @@
     }
   }
 
-  function openPreview(dataUrl) {
+  function uploadCapture(dataUrl) {
+    if (pendingDataUrl || !guestName) return;
+    pendingDataUrl = dataUrl;
+    pendingPhotoId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      (byte) => byte.toString(16).padStart(2, "0")).join("");
     els.previewImage.src = dataUrl;
     showScreen("preview");
+    handleUpload();
   }
 
   function handleRetake() {
     if (isUploading) return;
-    filterRenderSeq += 1;
-    rawCapturedDataUrl = "";
+    pendingPhotoId = "";
     pendingDataUrl = "";
-    els.previewImage.src = "";
+    els.previewImage.removeAttribute("src");
     showScreen("camera");
     if (!activeStream && els.cameraFallback.classList.contains("hidden")) {
       startCamera();
@@ -528,8 +524,10 @@
 
     try {
       const payload = {
-        guestId: getOrCreateGuestId(),
-        guestName: els.guestNameInput.value.trim(),
+        action: "upload",
+        guestId,
+        guestName,
+        photoId: pendingPhotoId,
         imageBase64: pendingDataUrl,
       };
 
@@ -545,15 +543,14 @@
         throw new Error((result && result.message) || "Upload failed.");
       }
 
-      saveThumb(pendingDataUrl);
+      if (hasPhotoLimit()) saveThumb(pendingDataUrl);
       const nextCount =
         typeof result.count === "number" ? result.count : getUploadCount() + 1;
       setUploadCount(nextCount);
 
-      filterRenderSeq += 1;
-      rawCapturedDataUrl = "";
+      pendingPhotoId = "";
       pendingDataUrl = "";
-      els.previewImage.src = "";
+      els.previewImage.removeAttribute("src");
 
       if (hasPhotoLimit() && nextCount >= cfg.MAX_PHOTOS) {
         showLimitScreen();
@@ -571,10 +568,8 @@
         );
       }
     } catch (err) {
-      showToast(
-        "Upload failed: " + (err && err.message ? err.message : "Network error") + ". You can retry!",
-        "error"
-      );
+      els.uploadStatus.textContent = "Upload failed. " + err.message;
+      els.previewActions.classList.remove("hidden");
     } finally {
       setUploadingState(false);
     }
@@ -589,6 +584,7 @@
         // Use text/plain to avoid CORS preflight OPTIONS, which Google Apps Script rejects.
         const response = await fetch(cfg.APPS_SCRIPT_URL, {
           method: "POST",
+          signal: AbortSignal.timeout(30000),
           headers: {
             "Content-Type": "text/plain;charset=utf-8",
           },
@@ -634,7 +630,10 @@
     isUploading = uploading;
     els.uploadBtn.disabled = uploading;
     els.retakeBtn.disabled = uploading;
-    els.uploadBtn.textContent = uploading ? "Uploading..." : "Upload Photo";
+    if (uploading) {
+      els.previewActions.classList.add("hidden");
+      els.uploadStatus.textContent = "Uploading your photo…";
+    }
   }
 
   function showLimitScreen() {

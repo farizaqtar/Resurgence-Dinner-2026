@@ -42,8 +42,18 @@
 
     <!-- Main Content -->
     <main class="stage">
+      <section id="nameScreen" class="screen active" aria-labelledby="nameTitle">
+        <form id="guestForm" class="limit-card">
+          <h2 id="nameTitle"><label for="guestNameInput">What’s your name?</label></h2>
+          <p>Your photos will be saved automatically in a folder under your name.</p>
+          <input id="guestNameInput" type="text" required maxlength="60" autocomplete="name" />
+          <p id="registrationStatus" role="status"></p>
+          <button id="registerBtn" type="submit" class="btn btn-primary">Open Camera</button>
+        </form>
+      </section>
+
       <!-- 1. Live Camera Viewfinder Screen -->
-      <section id="cameraScreen" class="screen active" aria-label="Camera viewfinder">
+      <section id="cameraScreen" class="screen" aria-label="Camera viewfinder">
         <div class="viewfinder-wrap">
           <video id="cameraVideo" autoplay playsinline muted></video>
 
@@ -124,36 +134,20 @@
         </div>
       </section>
 
-      <!-- 2. Preview Screen (Retake or Upload) -->
+      <!-- 2. Automatic upload status and recovery -->
       <section id="previewScreen" class="screen" aria-label="Photo preview">
         <div class="preview-wrap">
           <img id="previewImage" alt="Captured photo preview" />
         </div>
 
         <div class="preview-panel">
-          <div id="previewFilterStrip" class="filter-strip preview-filters" role="radiogroup" aria-label="Photo filters"></div>
-
-          <label class="name-field">
-            <span>Your name (optional)</span>
-            <input
-              id="guestNameInput"
-              type="text"
-              maxlength="24"
-              placeholder="e.g. Alex"
-              autocomplete="name"
-            />
-          </label>
-
-          <p class="preview-hint">
-            Not happy with this shot? Tap <strong>Retake</strong> to snap another before uploading.
-          </p>
-
-          <div class="preview-actions">
+          <p id="uploadStatus" class="preview-hint" role="status"></p>
+          <div id="previewActions" class="preview-actions hidden">
             <button id="retakeBtn" type="button" class="btn btn-secondary">
-              Retake
+              Back to Camera
             </button>
             <button id="uploadBtn" type="button" class="btn btn-primary">
-              Upload Photo
+              Retry Upload
             </button>
           </div>
         </div>
