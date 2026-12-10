@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#1a082d" />
+  <title>Makan Malam Nostalgia Abadi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1 id="eventTitle">Makan Malam Nostalgia Abadi</h1>
+          <p id="eventSubtitle" class="subtitle"></p>
+        </div>
+      </div>
+      <div class="counter-pill" id="counterPill" aria-live="polite">
+        <span id="counterText">0 photos</span>
+      </div>
+    </header>
+
+    <!-- Setup Warning Banner (shown only if APPS_SCRIPT_URL is empty) -->
+    <div id="setupBanner" class="setup-banner hidden" role="status">
+      Demo mode: add your Google Apps Script URL in <code>config.js</code> to save uploads to Drive.
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="alert" aria-live="assertive"></div>
+
+    <!-- Main Content -->
+    <main class="stage">
+      <!-- 1. Live Camera Viewfinder Screen -->
+      <section id="cameraScreen" class="screen active" aria-label="Camera viewfinder">
+        <div class="viewfinder-wrap">
+          <video id="cameraVideo" autoplay playsinline muted></video>
+
+          <!-- Fallback if live camera permission is denied or unavailable -->
+          <div id="cameraFallback" class="camera-fallback hidden">
+            <div class="fallback-card">
+              <div class="fallback-icon" aria-hidden="true">📷</div>
+              <h2 id="fallbackTitle">Camera access needed</h2>
+              <p id="fallbackMessage">
+                Allow camera access to take photos directly here, or open your phone's built-in camera below.
+              </p>
+              <div class="fallback-actions">
+                <button id="retryCameraBtn" type="button" class="btn btn-secondary">
+                  Retry Live Camera
+                </button>
+                <label class="btn btn-primary file-btn">
+                  Open Phone Camera
+                  <input
+                    id="nativeCameraInputFallback"
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    hidden
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top-right Flip Camera Button -->
+          <button
+            id="flipCameraBtn"
+            type="button"
+            class="icon-btn flip-btn"
+            aria-label="Switch front or rear camera"
+            title="Flip camera"
+          >
+            🔄
+          </button>
+
+          <!-- Live Vignette Overlay -->
+          <div id="viewfinderVignette" class="viewfinder-vignette" aria-hidden="true"></div>
+
+          <!-- Flash Effect Overlay -->
+          <div id="shutterFlash" class="shutter-flash" aria-hidden="true"></div>
+        </div>
+
+        <!-- Filter Selector -->
+        <div id="cameraFilterStrip" class="filter-strip" role="radiogroup" aria-label="Camera filters"></div>
+
+        <!-- Camera Bottom Controls -->
+        <div class="controls-bar">
+          <label class="side-action" title="Use your phone's built-in camera">
+            <span class="side-icon" aria-hidden="true">📱</span>
+            <span class="side-label">Phone Cam</span>
+            <input
+              id="nativeCameraInput"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              hidden
+            />
+          </label>
+
+          <button
+            id="shutterBtn"
+            type="button"
+            class="shutter-btn"
+            aria-label="Take photo"
+          >
+            <span class="shutter-inner"></span>
+          </button>
+
+          <div class="side-status">
+            <span id="remainingText" class="remaining-num">∞</span>
+            <span id="remainingLabel" class="side-label">Unlimited</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Preview Screen (Retake or Upload) -->
+      <section id="previewScreen" class="screen" aria-label="Photo preview">
+        <div class="preview-wrap">
+          <img id="previewImage" alt="Captured photo preview" />
+        </div>
+
+        <div class="preview-panel">
+          <div id="previewFilterStrip" class="filter-strip preview-filters" role="radiogroup" aria-label="Photo filters"></div>
+
+          <label class="name-field">
+            <span>Your name (optional)</span>
+            <input
+              id="guestNameInput"
+              type="text"
+              maxlength="24"
+              placeholder="e.g. Alex"
+              autocomplete="name"
+            />
+          </label>
+
+          <p class="preview-hint">
+            Not happy with this shot? Tap <strong>Retake</strong> to snap another before uploading.
+          </p>
+
+          <div class="preview-actions">
+            <button id="retakeBtn" type="button" class="btn btn-secondary">
+              Retake
+            </button>
+            <button id="uploadBtn" type="button" class="btn btn-primary">
+              Upload Photo
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Limit Reached Screen -->
+      <section id="limitScreen" class="screen" aria-label="Upload limit reached">
+        <div class="limit-card">
+          <div class="limit-badge">10 / 10</div>
+          <h2>All 10 photos uploaded!</h2>
+          <p>
+            You've used all your shots for tonight. Thanks for capturing memories from the batch dinner!
+          </p>
+          <div id="uploadedSummary" class="uploaded-summary hidden">
+            <h3>Your uploaded shots</h3>
+            <ul id="uploadedList" class="uploaded-list"></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Hidden Canvas for Image Capture & Compression -->
+    <canvas id="captureCanvas" hidden></canvas>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

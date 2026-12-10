@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Makan Malam Nostalgia Abadi — QR Poster</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5effa;
+      color: #240a3d;
+      padding: 24px;
+    }
+
+    .layout {
+      max-width: 920px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .controls {
+      background: #fff;
+      padding: 20px;
+      border-radius: 16px;
+      border: 1px solid #e2e0d8;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .controls h1 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .controls label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .controls input,
+    .controls textarea {
+      padding: 10px 12px;
+      border: 1px solid #d5d2c8;
+      border-radius: 10px;
+      font: inherit;
+      font-weight: 400;
+    }
+
+    .btn-print {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      background: #2f0e4f;
+      color: #ffeab3;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .poster {
+      background: linear-gradient(165deg, #2d0c4c 0%, #19062c 100%);
+      border: 3px solid #d9ab50;
+      border-radius: 24px;
+      padding: 40px 32px;
+      text-align: center;
+      color: #fff9f0;
+      box-shadow: 0 18px 40px rgba(36, 10, 61, 0.24);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ffeab3, #d9ab50);
+      color: #1e0836;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .poster h2 {
+      margin: 0 0 10px;
+      font-family: "Cinzel", Georgia, "Times New Roman", serif;
+      font-size: 1.85rem;
+      color: #ffeab3;
+      letter-spacing: 0.02em;
+    }
+
+    .poster p {
+      margin: 0 auto 24px;
+      max-width: 400px;
+      color: #e5c9f5;
+      font-size: 0.96rem;
+      line-height: 1.5;
+    }
+
+    .qr-box {
+      display: inline-flex;
+      padding: 18px;
+      border: 2px solid #d9ab50;
+      border-radius: 18px;
+      background: #fff;
+      margin-bottom: 18px;
+    }
+
+    .qr-box img,
+    .qr-box canvas {
+      display: block;
+      width: 240px;
+      height: 240px;
+    }
+
+    .url-caption {
+      font-size: 0.82rem;
+      color: #d9bfe8;
+      word-break: break-all;
+      margin-bottom: 18px;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(243, 212, 136, 0.28);
+      font-size: 0.85rem;
+      color: #f4e6ff;
+    }
+
+    .steps strong {
+      display: block;
+      margin-bottom: 2px;
+      color: #ffeab3;
+    }
+
+    .qr-error {
+      color: #b00020;
+      font-size: 0.88rem;
+      padding: 20px;
+      max-width: 240px;
+    }
+
+    @media (max-width: 780px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .controls {
+        display: none;
+      }
+      .layout {
+        display: block;
+      }
+      .poster {
+        box-shadow: none;
+        margin: 0 auto;
+        max-width: 520px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="controls">
+      <h1>QR Poster Generator</h1>
+      <label>
+        Live Camera Link (HTTPS)
+        <input id="urlInput" type="url" placeholder="https://your-dinner-cam.netlify.app" />
+      </label>
+      <label>
+        Poster Title
+        <input id="titleInput" type="text" value="Makan Malam Nostalgia Abadi" />
+      </label>
+      <label>
+        Subtitle
+        <textarea id="subtitleInput" rows="3">19 December 2026 • Sunway Putra Hotel. Scan to snap candid photos! Preview each shot before uploading to our shared album.</textarea>
+      </label>
+      <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
+    </aside>
+
+    <main class="poster">
+      <div class="badge">Batch Resurgence • Camera</div>
+      <h2 id="posterTitle">Makan Malam Nostalgia Abadi</h2>
+      <p id="posterSubtitle">
+        19 December 2026 • Sunway Putra Hotel. Scan to snap candid photos! Preview each shot before uploading to our shared album.
+      </p>
+
+      <div id="qrBox" class="qr-box"></div>
+      <div id="urlCaption" class="url-caption"></div>
+
+      <div class="steps">
+        <div><strong>1. Scan</strong>Open the camera link</div>
+        <div><strong>2. Preview</strong>Retake if needed</div>
+        <div><strong>3. Upload</strong>Save to shared album</div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script>
+    const urlInput = document.getElementById("urlInput");
+    const titleInput = document.getElementById("titleInput");
+    const subtitleInput = document.getElementById("subtitleInput");
+    const posterTitle = document.getElementById("posterTitle");
+    const posterSubtitle = document.getElementById("posterSubtitle");
+    const qrBox = document.getElementById("qrBox");
+    const urlCaption = document.getElementById("urlCaption");
+
+    // Default to current folder origin if already hosted on HTTPS
+    if (window.location.protocol === "https:") {
+      urlInput.value = window.location.href.replace(/qr-poster\.html.*$/, "");
+    } else {
+      urlInput.value = "https://your-dinner-cam.netlify.app";
+    }
+
+    function renderPoster() {
+      const targetUrl = urlInput.value.trim() || "https://your-dinner-cam.netlify.app";
+      posterTitle.textContent = titleInput.value.trim() || "Makan Malam Nostalgia Abadi";
+      posterSubtitle.textContent = subtitleInput.value.trim();
+      urlCaption.textContent = targetUrl;
+
+      qrBox.innerHTML = "";
+      if (typeof window.qrcode !== "function") {
+        const msg = document.createElement("div");
+        msg.className = "qr-error";
+        msg.textContent = "Connect to the internet to render the QR code.";
+        qrBox.appendChild(msg);
+        return;
+      }
+
+      const qr = window.qrcode(0, "M");
+      qr.addData(targetUrl);
+      qr.make();
+      qrBox.innerHTML = qr.createImgTag(8, 0);
+    }
+
+    urlInput.addEventListener("input", renderPoster);
+    titleInput.addEventListener("input", renderPoster);
+    subtitleInput.addEventListener("input", renderPoster);
+    renderPoster();
+  </script>
+</body>
+</html>
