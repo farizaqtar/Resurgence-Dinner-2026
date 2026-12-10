@@ -73,7 +73,6 @@
     registerBtn: document.getElementById("registerBtn"),
     registrationStatus: document.getElementById("registrationStatus"),
     uploadStatus: document.getElementById("uploadStatus"),
-    previewActions: document.getElementById("previewActions"),
     cameraScreen: document.getElementById("cameraScreen"),
     previewScreen: document.getElementById("previewScreen"),
     limitScreen: document.getElementById("limitScreen"),
@@ -378,7 +377,7 @@
     ctx.drawImage(video, 0, 0, width, height);
 
     applyFilterToCanvas(ctx, width, height, selectedFilter);
-    uploadCapture(canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY));
+    reviewCapture(canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY));
   }
 
   function onNativeFileSelected(event) {
@@ -404,7 +403,7 @@
         ctx.drawImage(img, 0, 0, width, height);
 
         applyFilterToCanvas(ctx, width, height, selectedFilter);
-        uploadCapture(canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY));
+        reviewCapture(canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY));
       } catch (_err) {
         showToast("Could not process that photo. Please try again.", "error");
       } finally {
@@ -483,14 +482,16 @@
     }
   }
 
-  function uploadCapture(dataUrl) {
+  function reviewCapture(dataUrl) {
     if (pendingDataUrl || !guestName) return;
     pendingDataUrl = dataUrl;
     pendingPhotoId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
       (byte) => byte.toString(16).padStart(2, "0")).join("");
     els.previewImage.src = dataUrl;
+    els.uploadStatus.textContent = "";
+    els.uploadBtn.textContent = "Upload Photo";
     showScreen("preview");
-    handleUpload();
+    els.retakeBtn.focus();
   }
 
   function handleRetake() {
@@ -569,7 +570,7 @@
       }
     } catch (err) {
       els.uploadStatus.textContent = "Upload failed. " + err.message;
-      els.previewActions.classList.remove("hidden");
+      els.uploadBtn.textContent = "Retry Upload";
     } finally {
       setUploadingState(false);
     }
@@ -631,7 +632,6 @@
     els.uploadBtn.disabled = uploading;
     els.retakeBtn.disabled = uploading;
     if (uploading) {
-      els.previewActions.classList.add("hidden");
       els.uploadStatus.textContent = "Uploading your photo…";
     }
   }

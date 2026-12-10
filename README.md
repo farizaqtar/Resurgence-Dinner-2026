@@ -1,17 +1,26 @@
 # Batch Dinner Camera
 
-A mobile-first disposable camera web app for events and batch dinners. Guests scan a QR code or open a link, snap a photo, preview it (**Retake** or **Upload Photo**), and upload up to **10 photos per person** directly to your Google Drive.
+A mobile-first camera for events and batch dinners. On the first visit from a browser, guests enter their name and the app creates a Google Drive folder for them. After taking a photo with either camera, guests can review it, retake it, or upload it to their folder. Guests can retry a failed upload from the photo screen.
 
 ## Files
 
-- `index.html`, `styles.css`, `app.js` — Mobile camera UI with live viewfinder, front/rear camera flip, native phone camera fallback, preview/retake flow, and 10-photo limit tracking.
+- `index.html`, `styles.css`, `app.js` — Mobile camera UI with live viewfinder, front/rear camera flip, native phone camera fallback, first-visit name prompt, and automatic uploads.
 - `config.js` — Put your Google Apps Script URL and event title here.
-- `google-apps-script/Code.gs` — Free serverless uploader that saves photos to your Google Drive and enforces the 10-photo limit per guest ID.
+- `google-apps-script/Code.gs` — Free serverless uploader that creates guest folders in Google Drive and saves each guest’s photos there.
 - `qr-poster.html` — Printable QR code poster for your dinner tables.
 
 ---
 
-## 5-Minute Setup Guide
+## Update the existing deployment
+
+1. Replace the code in your existing Google Apps Script project with the contents of `google-apps-script/Code.gs` and keep your current parent folder setting.
+2. In Apps Script, open **Deploy → Manage deployments**, edit the existing web app deployment, select **New version**, and deploy. This keeps the existing `/exec` URL.
+3. Redeploy the updated website to its existing Vercel project. The existing QR code will continue to open the same site.
+4. On a phone, open the QR link, enter a name, and take a photo. Confirm that the photo appears in that guest’s folder in Google Drive.
+
+Guests who share a name receive separate folders. A returning guest’s name is remembered in the same browser as long as its site data is retained.
+
+## First-time setup
 
 ### Step 1: Set up the Google Drive uploader (Google Apps Script)
 
