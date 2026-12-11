@@ -283,8 +283,11 @@
 
   function showScreen(name) {
     els.nameScreen.classList.toggle("active", name === "name");
-    els.cameraScreen.classList.toggle("active", name === "camera");
-    els.previewScreen.classList.toggle("active", name === "preview");
+    const reviewing = name === "preview";
+    // Keep the live video laid out behind the preview so Safari can reuse its viewfinder surface.
+    els.cameraScreen.classList.toggle("active", name === "camera" || reviewing);
+    els.cameraScreen.inert = reviewing;
+    els.previewScreen.classList.toggle("active", reviewing);
     els.limitScreen.classList.toggle("active", name === "limit");
   }
 
