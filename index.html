@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=viewfinder-resume" />
+  <link rel="stylesheet" href="styles.css?v=camera-startup" />
 </head>
 <body>
   <div class="app-shell">
@@ -57,6 +57,7 @@
         <div class="frame-slot">
           <div class="viewfinder-wrap photo-frame">
             <video id="cameraVideo" autoplay playsinline muted></video>
+            <div id="cameraStarting" class="camera-starting hidden" role="status">Starting camera…</div>
 
             <!-- Fallback if live camera permission is denied or unavailable -->
             <div id="cameraFallback" class="camera-fallback hidden">
@@ -178,6 +179,6 @@
   </div>
 
   <script src="config.js"></script>
-  <script src="app.js?v=viewfinder-resume"></script>
+  <script src="app.js?v=camera-startup"></script>
 </body>
 </html>

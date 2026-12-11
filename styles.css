@@ -285,6 +285,15 @@ body {
 }
 
 /* Fallback card */
+.camera-starting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0d0318;
+  color: var(--text-muted);
+}
+
 .camera-fallback {
   position: absolute;
   inset: 0;

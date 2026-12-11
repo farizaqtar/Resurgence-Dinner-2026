@@ -78,6 +78,7 @@
     limitScreen: document.getElementById("limitScreen"),
 
     cameraVideo: document.getElementById("cameraVideo"),
+    cameraStarting: document.getElementById("cameraStarting"),
     cameraFallback: document.getElementById("cameraFallback"),
     fallbackTitle: document.getElementById("fallbackTitle"),
     fallbackMessage: document.getElementById("fallbackMessage"),
@@ -101,6 +102,7 @@
   };
 
   let activeStream = null;
+  let cameraRequest = 0;
   let facingMode = "environment";
   let pendingDataUrl = "";
   let selectedFilter = "original";
@@ -293,6 +295,8 @@
 
   async function startCamera() {
     stopCamera();
+    const request = cameraRequest;
+    els.cameraStarting.classList.remove("hidden");
     els.cameraFallback.classList.add("hidden");
     els.shutterBtn.disabled = true;
 
@@ -315,12 +319,26 @@
         audio: false,
       });
 
+      if (request !== cameraRequest) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
       activeStream = stream;
       els.cameraVideo.srcObject = stream;
       els.cameraVideo.classList.toggle("mirrored", facingMode === "user");
       await els.cameraVideo.play();
+      // iOS can briefly paint an inset video surface after playback begins.
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+      }
+      if (request !== cameraRequest) return;
+      els.cameraStarting.classList.add("hidden");
       els.shutterBtn.disabled = false;
     } catch (err) {
+      if (request !== cameraRequest) return;
+      stopCamera();
       const denied =
         err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
       showFallback(
@@ -333,6 +351,8 @@
   }
 
   function stopCamera() {
+    cameraRequest += 1;
+    els.cameraStarting.classList.add("hidden");
     if (activeStream) {
       activeStream.getTracks().forEach((track) => track.stop());
       activeStream = null;
@@ -341,6 +361,7 @@
   }
 
   function showFallback(title, message) {
+    els.cameraStarting.classList.add("hidden");
     els.fallbackTitle.textContent = title;
     els.fallbackMessage.textContent = message;
     els.cameraFallback.classList.remove("hidden");
