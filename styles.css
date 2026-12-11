@@ -189,12 +189,36 @@ body {
   display: flex;
 }
 
-/* Viewfinder */
-.viewfinder-wrap {
-  position: relative;
+.frame-slot {
   flex: 1;
   min-height: 0;
   margin: 10px 12px 6px;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.photo-frame {
+  --frame-ratio: 0.75;
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, calc(55vh * var(--frame-ratio)));
+  width: min(100%, calc(100cqh * var(--frame-ratio)));
+  aspect-ratio: var(--frame-ratio);
+}
+
+@media (orientation: landscape) {
+  .viewfinder-wrap {
+    --frame-ratio: calc(4 / 3);
+  }
+}
+
+#previewScreen.landscape-photo .preview-wrap {
+  --frame-ratio: calc(4 / 3);
+}
+
+/* Viewfinder */
+.viewfinder-wrap {
   border-radius: var(--radius);
   overflow: hidden;
   background: #0d0318;
@@ -203,6 +227,8 @@ body {
 }
 
 #cameraVideo {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -263,13 +289,16 @@ body {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
+  align-items: safe center;
+  overflow: auto;
   justify-content: center;
   padding: 20px;
   background: radial-gradient(circle at top, #4b1875 0%, #24093d 55%, #120421 100%);
 }
 
 .fallback-card {
+  flex-shrink: 0;
+  width: 100%;
   text-align: center;
   max-width: 320px;
 }
@@ -419,9 +448,6 @@ body {
 
 /* Preview Screen */
 .preview-wrap {
-  flex: 1;
-  min-height: 0;
-  margin: 12px 12px 0;
   border-radius: var(--radius);
   overflow: hidden;
   background: #0d0318;
@@ -432,6 +458,8 @@ body {
 }
 
 #previewImage {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;

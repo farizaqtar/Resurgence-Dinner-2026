@@ -306,7 +306,8 @@
         video: {
           facingMode: { ideal: facingMode },
           width: { ideal: 1920 },
-          height: { ideal: 1080 },
+          height: { ideal: 1440 },
+          aspectRatio: { ideal: 4 / 3 },
         },
         audio: false,
       });
@@ -364,20 +365,8 @@
 
     triggerShutterFlash();
 
-    const { width, height } = fitDimensions(
-      video.videoWidth,
-      video.videoHeight,
-      cfg.MAX_IMAGE_DIMENSION
-    );
-
-    const canvas = els.captureCanvas;
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, width, height);
-
-    applyFilterToCanvas(ctx, width, height, selectedFilter);
-    reviewCapture(canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY));
+    captureFramedPhoto(video, video.videoWidth, video.videoHeight,
+      window.matchMedia("(orientation: landscape)").matches);
   }
 
   function onNativeFileSelected(event) {
@@ -391,19 +380,9 @@
 
     img.onload = () => {
       try {
-        const { width, height } = fitDimensions(
-          img.naturalWidth || img.width,
-          img.naturalHeight || img.height,
-          cfg.MAX_IMAGE_DIMENSION
-        );
-        const canvas = els.captureCanvas;
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, width, height);
-
-        applyFilterToCanvas(ctx, width, height, selectedFilter);
-        reviewCapture(canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY));
+        const width = img.naturalWidth;
+        const height = img.naturalHeight;
+        captureFramedPhoto(img, width, height, width > height);
       } catch (_err) {
         showToast("Could not process that photo. Please try again.", "error");
       } finally {
@@ -417,6 +396,28 @@
     };
 
     img.src = objectUrl;
+  }
+
+  function captureFramedPhoto(source, sourceWidth, sourceHeight, landscape) {
+    const horizontalUnits = landscape ? 4 : 3;
+    const verticalUnits = landscape ? 3 : 4;
+    const cropScale = Math.min(sourceWidth / horizontalUnits, sourceHeight / verticalUnits);
+    const cropWidth = horizontalUnits * cropScale;
+    const cropHeight = verticalUnits * cropScale;
+    const outputScale = Math.max(1, Math.floor(Math.min(cropScale, cfg.MAX_IMAGE_DIMENSION / 4)));
+    const width = horizontalUnits * outputScale;
+    const height = verticalUnits * outputScale;
+
+    const canvas = els.captureCanvas;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(source, (sourceWidth - cropWidth) / 2, (sourceHeight - cropHeight) / 2,
+      cropWidth, cropHeight, 0, 0, width, height);
+
+    applyFilterToCanvas(ctx, width, height, selectedFilter);
+    els.previewScreen.classList.toggle("landscape-photo", landscape);
+    reviewCapture(canvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY));
   }
 
   function applyFilterToCanvas(ctx, width, height, filterId) {
